@@ -20,7 +20,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import _rstats as rs
-from ._utils import check_columns, to_metric, utm_epsg, _project
+from ._utils import check_columns, to_lonlat, to_metric, utm_epsg, _project
 
 
 
@@ -306,7 +306,7 @@ def _copernicus_dem(data, buffer=500, max_tiles=math.inf, smooth=30, read=None):
         inside = (rows >= r0) & (rows <= r1)
         dem[np.ix_(rows[inside] - r0, cols - c0)] = v[inside]
     if smooth > 0:
-        phi = (lat.max() + lat.min()) / 2 * math.pi / 180
+        phi = (math.floor((lat.max() + lat.min()) * 2) + 0.5) / 4 * math.pi / 180  # of the quarter of a degree: the same for any stream there
         dem = _gaussian_dem(
             dem, smooth / ((111132.92 - 559.82 * math.cos(2 * phi) + 1.175 * math.cos(4 * phi)) / 3600),
             smooth / ((111412.84 * math.cos(phi) - 93.5 * math.cos(3 * phi)) / n))
@@ -353,9 +353,26 @@ def _copernicus_token():
     return _pass["token"]
 
 
-def get_dem(data, z=None, res=None, method="bilinear", buffer=500, max_tiles=math.inf, smooth=30):
-    """Read the Copernicus DEM GLO-30 around the stream and project it to its UTM zone.
+def _extract_1m(dem, lon, lat, extract):
+    """Elevation at lon/lat from the standard grid, cells of 1 m in UTM with their edges on
+    whole metres, refined from `dem` (EPSG:4326). Only the cells used are computed."""
+    epsg = utm_epsg(lon, lat)
+    px, py = to_metric(lon, lat, epsg).T
 
+    def cell(x, y):
+        return extract_bilinear(dem, *to_lonlat(x, y, epsg).T)
+
+    if extract == "simple":
+        return cell(np.floor(px) + 0.5, np.floor(py) + 0.5)
+    x, y = np.floor(px - 0.5) + 0.5, np.floor(py - 0.5) + 0.5
+    f, g = px - x, py - y
+    return ((1 - f) * cell(x, y) + f * cell(x + 1, y)) * (1 - g) + ((1 - f) * cell(x, y + 1) + f * cell(x + 1, y + 1)) * g
+
+
+def get_dem(data, z=None, res=1, method="bilinear", buffer=500, max_tiles=math.inf, smooth=30):
+    """Read the Copernicus DEM GLO-30 around the stream and refine it to cells of `res` metres in its UTM zone.
+
+    The standard is 1 m, with the edges of the cells on whole metres; None keeps about the original cells.
     `smooth` is the standard deviation (m) of a Gaussian mean of the cells, 0 for none; `z` is ignored (deprecated).
     Needs rasterio. Returns a `Raster`.
     """
@@ -367,13 +384,22 @@ def get_dem(data, z=None, res=None, method="bilinear", buffer=500, max_tiles=mat
         warnings.warn("'z' is ignored: the DEM is no longer read from the Terrain Tiles.")
     epsg = utm_epsg(data["lon"], data["lat"])
     src = _copernicus_dem(data, buffer, max_tiles, smooth)
-    dst_t, dw, dh = calculate_default_transform(src.crs, f"EPSG:{epsg}", src.ncol, src.nrow, src.xmin, src.ymin, src.xmax, src.ymax)
+    xy = to_metric(data["lon"], data["lat"], epsg)
+    box = np.array([np.nanmin(xy[:, 0]) - buffer, np.nanmin(xy[:, 1]) - buffer, np.nanmax(xy[:, 0]) + buffer, np.nanmax(xy[:, 1]) + buffer])
+    grid = res is not None and method in ("bilinear", "near")
+    if grid:
+        box = np.concatenate([np.floor(box[:2] / res), np.ceil(box[2:] / res)]) * res
+        dst_t = from_origin(box[0], box[3], res, res)
+        dw, dh = round((box[2] - box[0]) / res), round((box[3] - box[1]) / res)
+    else:
+        dst_t, dw, dh = calculate_default_transform(src.crs, f"EPSG:{epsg}", src.ncol, src.nrow, src.xmin, src.ymin, src.xmax, src.ymax)
     dst = np.full((dh, dw), np.nan)
     reproject(src.values, dst, src_transform=from_origin(src.xmin, src.ymax, src.xres, src.yres), src_crs=src.crs,
-              dst_transform=dst_t, dst_crs=f"EPSG:{epsg}", resampling=Resampling.bilinear, src_nodata=np.nan, dst_nodata=np.nan)
-    xy = np.asarray(to_metric(data["lon"], data["lat"], epsg))
-    dem = crop(Raster(dst, dst_t.c, dst_t.f, dst_t.a, -dst_t.e, f"EPSG:{epsg}"),
-               (np.nanmin(xy[:, 0]) - buffer, np.nanmin(xy[:, 1]) - buffer, np.nanmax(xy[:, 0]) + buffer, np.nanmax(xy[:, 1]) + buffer))
+              dst_transform=dst_t, dst_crs=f"EPSG:{epsg}", resampling=Resampling.nearest if method == "near" else Resampling.bilinear, src_nodata=np.nan, dst_nodata=np.nan)
+    dem = Raster(dst, dst_t.c, dst_t.f, dst_t.a, -dst_t.e, f"EPSG:{epsg}")
+    if grid:
+        return dem
+    dem = crop(dem, box)
     if res is not None:
         dem = resample_dem(dem, res, method=method)
     return dem
@@ -400,20 +426,19 @@ def ele_correction(data, dem=None, z=None, extract="bilinear", replace=True):
     lon = np.asarray(data["lon"], dtype=float)
     lat = np.asarray(data["lat"], dtype=float)
 
-    def elevation(dem, lon, lat):
-        pts = _project(lon, lat, "EPSG:4326", dem.crs)
-        return (extract_bilinear if extract == "bilinear" else extract_simple)(dem, pts[:, 0], pts[:, 1])
-
     if dem is None:
-        # by squares of a quarter of a degree: long streams, and stray readings, need no larger grid
+        # by squares of a quarter of a degree, each in its UTM zone: long streams, and
+        # stray readings, need no larger grid
         ele = np.full(len(lon), np.nan)
         square = np.stack([np.floor(lon * 4), np.floor(lat * 4)], axis=1)
         ok = ~np.isnan(square).any(axis=1)
         for k in np.unique(square[ok], axis=0):
             i = np.flatnonzero((square == k).all(axis=1))
-            ele[i] = elevation(_copernicus_dem({"lon": lon[i], "lat": lat[i]}, buffer=0), lon[i], lat[i])
+            ele[i] = _extract_1m(_copernicus_dem({"lon": lon[i], "lat": lat[i]}, buffer=0), lon[i], lat[i], extract)
     else:
-        ele = elevation(_as_raster(dem), lon, lat)
+        dem = _as_raster(dem)
+        pts = _project(lon, lat, "EPSG:4326", dem.crs)
+        ele = (extract_bilinear if extract == "bilinear" else extract_simple)(dem, pts[:, 0], pts[:, 1])
     if np.isnan(ele).any():
         warnings.warn(f"{int(np.isnan(ele).sum())} readings fall outside the DEM or in its empty cells and get NA elevation.")
     data = data.copy()

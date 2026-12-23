@@ -22,7 +22,7 @@ Function and argument names are those of the R package (`lambda` in `match_strea
 * `resample_dem(method = "bilinear")`: terra computes in 32-bit floats; differences up to 0.1 mm.
 * `read_stream()` reads GPX, TCX, KML, KMZ and FIT; `read_stream_bytes(content, name=...)` does the same on the content of a file.
 * `read_stream()` parses GPX directly instead of going through GDAL; it has been checked on the package's example files only.
-* `ele_correction()` without a DEM gives the same elevations as R. `get_dem()` projects to UTM with GDAL through rasterio, like terra.
+* `ele_correction()` without a DEM gives the same elevations as R. `get_dem()` makes the grid of 1 m with GDAL through rasterio, like terra.
 
 ## Methods
 
