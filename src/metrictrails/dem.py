@@ -397,12 +397,23 @@ def ele_correction(data, dem=None, z=None, extract="bilinear", replace=True):
     check_columns(data, ["lon", "lat"], "ele_correction")
     if z is not None:
         warnings.warn("'z' is ignored: the DEM is no longer read from the Terrain Tiles.")
+    lon = np.asarray(data["lon"], dtype=float)
+    lat = np.asarray(data["lat"], dtype=float)
+
+    def elevation(dem, lon, lat):
+        pts = _project(lon, lat, "EPSG:4326", dem.crs)
+        return (extract_bilinear if extract == "bilinear" else extract_simple)(dem, pts[:, 0], pts[:, 1])
+
     if dem is None:
-        dem = _copernicus_dem(data)  # on its own grid, without projecting it
-    dem = _as_raster(dem)
-    pts = _project(data["lon"], data["lat"], "EPSG:4326", dem.crs)
-    f = extract_bilinear if extract == "bilinear" else extract_simple
-    ele = f(dem, pts[:, 0], pts[:, 1])
+        # by squares of a quarter of a degree: long streams, and stray readings, need no larger grid
+        ele = np.full(len(lon), np.nan)
+        square = np.stack([np.floor(lon * 4), np.floor(lat * 4)], axis=1)
+        ok = ~np.isnan(square).any(axis=1)
+        for k in np.unique(square[ok], axis=0):
+            i = np.flatnonzero((square == k).all(axis=1))
+            ele[i] = elevation(_copernicus_dem({"lon": lon[i], "lat": lat[i]}, buffer=0), lon[i], lat[i])
+    else:
+        ele = elevation(_as_raster(dem), lon, lat)
     if np.isnan(ele).any():
         warnings.warn(f"{int(np.isnan(ele).sum())} readings fall outside the DEM or in its empty cells and get NA elevation.")
     data = data.copy()

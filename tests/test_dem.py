@@ -16,6 +16,7 @@ from metrictrails.dem import _copernicus_dem
 
 with open(os.path.join(os.path.dirname(__file__), "dem", "expected.json")) as fh:
     EXPECTED = json.load(fh)
+FAR = EXPECTED.pop("far")
 
 
 def fake(south, west, rows, cols):
@@ -39,6 +40,13 @@ def test_copernicus(name, kind, smooth):
     s = pd.DataFrame(EXPECTED[name], dtype=float)
     ele = mt.ele_correction(s[["lon", "lat"]], dem=_copernicus_dem(s, buffer=100, smooth=smooth, read=fake))["ele"]
     np.testing.assert_allclose(ele, s[kind], rtol=0, atol=1e-6)
+
+
+@pytest.mark.filterwarnings("ignore:.*empty cells")
+def test_far_apart(monkeypatch):
+    monkeypatch.setattr("metrictrails.dem._read_copernicus", fake)
+    s = pd.DataFrame(FAR, dtype=float)
+    np.testing.assert_allclose(mt.ele_correction(s)["ele"], s["direct"], rtol=0, atol=1e-6)
 
 
 def test_get_dem_is_projected(monkeypatch):
