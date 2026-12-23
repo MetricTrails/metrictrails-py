@@ -329,9 +329,7 @@ def get_dem(data, z=14, res=None, method="bilinear", buffer=500, max_tiles=math.
 
     srcs = [rasterio.open(f) for f in files]
     try:
-        # voids become NaN before any interpolation, declared by the tile or not (-32768)
-        mosaic, transform = merge(srcs, nodata=np.nan, dtype="float64")
-        mosaic[mosaic < -11000] = np.nan
+        mosaic, transform = merge(srcs)
         src_crs = srcs[0].crs
     finally:
         for s in srcs:
@@ -342,9 +340,9 @@ def get_dem(data, z=14, res=None, method="bilinear", buffer=500, max_tiles=math.
     right, bottom = left + w * transform.a, top + h * transform.e
     dst_t, dw, dh = calculate_default_transform(src_crs, dst_crs, w, h, left, bottom, right, top)
     dst = np.full((dh, dw), np.nan)
-    reproject(mosaic[0], dst, src_transform=transform, src_crs=src_crs,
+    reproject(mosaic[0].astype(float), dst, src_transform=transform, src_crs=src_crs,
               dst_transform=dst_t, dst_crs=dst_crs, resampling=Resampling.bilinear,
-              src_nodata=np.nan, dst_nodata=np.nan)
+              src_nodata=None, dst_nodata=np.nan)
     full = Raster(dst, dst_t.c, dst_t.f, dst_t.a, -dst_t.e, dst_crs)
     dem = crop(full, box)
     if res is not None:
@@ -375,7 +373,7 @@ def ele_correction(data, dem=None, z=14, extract="bilinear", replace=True):
     f = extract_bilinear if extract == "bilinear" else extract_simple
     ele = f(dem, pts[:, 0], pts[:, 1])
     if np.isnan(ele).any():
-        warnings.warn(f"{int(np.isnan(ele).sum())} readings fall outside the DEM or in its voids and get NA elevation.")
+        warnings.warn(f"{int(np.isnan(ele).sum())} readings fall outside the DEM and get NA elevation.")
     data = data.copy()
     if replace:
         data["ele"] = ele
