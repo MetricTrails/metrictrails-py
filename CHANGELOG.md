@@ -3,8 +3,8 @@
 ## Development version
 
 * From R metrictrails 1.0.0.9000 (`dev`, commit e839683), not yet on CRAN: `read_stream()` also reads TCX, KML, KMZ and FIT. New `read_stream_bytes()`, for the content of a file. Checked against R on every format (`tests/test_readers.py`).
-* `summarise_stream()` gains `sinuosity_local` (arguments `window` and `closed_tol`), and `sinuosity` is missing for closed paths. With this, the port has everything in the R `dev` branch.
 * `get_dem()`: the voids of the terrain tiles, declared by the file or not (-32768), are missing, and no longer mix with their neighbours as spikes. The port ignored the declared ones too; R did not.
+* `summarise_stream()` gains `sinuosity_local` (arguments `window` and `closed_tol`), and `sinuosity` is missing for closed paths. With this, the port has everything in the R `dev` branch.
 
 ## 1.0.0
 
