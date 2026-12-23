@@ -287,6 +287,22 @@ def dem_tiles(data, z=14, buffer=500):
     return tiles, epsg, xy
 
 
+def _drop_spikes(v, cell):
+    """Cells that a void contaminated when the terrain tiles were made become NaN.
+
+    They fall from a neighbouring cell at a slope that terrain does not have:
+    more than 10 m per metre of cell below sea level, 60 above it (about 48 and
+    287 m at z = 14).
+    """
+    filled = np.where(np.isnan(v), -np.inf, v)
+    top = np.maximum(filled, np.maximum(np.pad(filled[1:], ((0, 1), (0, 0)), constant_values=-np.inf),
+                                        np.pad(filled[:-1], ((1, 0), (0, 0)), constant_values=-np.inf)))
+    top = np.maximum(top, np.maximum(np.pad(top[:, 1:], ((0, 0), (0, 1)), constant_values=-np.inf),
+                                     np.pad(top[:, :-1], ((0, 0), (1, 0)), constant_values=-np.inf)))
+    fall = top - v
+    return np.where((fall > 60 * cell) | ((v < 0) & (fall > 10 * cell)), np.nan, v)
+
+
 def get_dem(data, z=14, res=None, method="bilinear", buffer=500, max_tiles=math.inf, cache_dir=None):
     """Download Terrain Tiles (AWS) around the stream, mosaic and project them to its UTM zone.
 
@@ -329,9 +345,11 @@ def get_dem(data, z=14, res=None, method="bilinear", buffer=500, max_tiles=math.
 
     srcs = [rasterio.open(f) for f in files]
     try:
-        # voids become NaN before any interpolation, declared by the tile or not (-32768)
+        # voids (-32768, declared or not) and the cells they contaminated become NaN
+        # before any interpolation
         mosaic, transform = merge(srcs, nodata=np.nan, dtype="float64")
-        mosaic[mosaic < -11000] = np.nan
+        mosaic[mosaic < -500] = np.nan
+        mosaic[0] = _drop_spikes(mosaic[0], transform.a)
         src_crs = srcs[0].crs
     finally:
         for s in srcs:
