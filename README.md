@@ -20,6 +20,7 @@ Function and argument names are those of the R package (`lambda` in `match_strea
 
 * Results match R within 1e-6 (coordinates, distances, speeds) and usually within 1e-12.
 * `resample_dem(method = "bilinear")`: terra computes in 32-bit floats; differences up to 0.1 mm.
+* `read_stream()` reads GPX, TCX, KML, KMZ and FIT; `read_stream_bytes(content, name=...)` does the same on the content of a file.
 * `read_stream()` parses GPX directly instead of going through GDAL; it has been checked on the package's example files only.
 * `get_dem()` reprojects with GDAL through rasterio, like terra; it has not been compared with R yet (the tiles were not reachable from the test environment).
 

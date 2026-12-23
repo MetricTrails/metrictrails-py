@@ -1,0 +1,472 @@
+{
+  "fit_activity.fit": {
+    "lon": {
+      "n": 2510,
+      "missing": 0,
+      "first": -70.5814379733056,
+      "last": -70.5819900054485,
+      "sum": 2.93928030878305
+    },
+    "lat": {
+      "n": 2510,
+      "missing": 0,
+      "first": -33.3666160237044,
+      "last": -33.3665799815208,
+      "sum": 22.0029607694596
+    },
+    "ele": {
+      "n": 2510,
+      "missing": 0,
+      "first": 772,
+      "last": 785.8,
+      "sum": 1079437.8
+    },
+    "timestamp": {
+      "n": 2510,
+      "missing": 0,
+      "first": 1597088198,
+      "last": 1597093837,
+      "sum": 7306098
+    },
+    "segment": {
+      "n": 2510,
+      "missing": 0,
+      "first": 1,
+      "last": 1,
+      "sum": 0
+    },
+    "hr": {
+      "n": 2510,
+      "missing": 0,
+      "first": 106,
+      "last": 132,
+      "sum": 71146
+    },
+    "cad": {
+      "n": 2510,
+      "missing": 0,
+      "first": 47,
+      "last": 81,
+      "sum": -479
+    },
+    "atemp": {
+      "n": 2510,
+      "missing": 0,
+      "first": 27,
+      "last": 19,
+      "sum": -13876
+    }
+  },
+  "gpx_activity.gpx": {
+    "lon": {
+      "n": 2510,
+      "missing": 0,
+      "first": -70.581438,
+      "last": -70.58199,
+      "sum": 2.93934500001436
+    },
+    "lat": {
+      "n": 2510,
+      "missing": 0,
+      "first": -33.366616,
+      "last": -33.36658,
+      "sum": 22.0029020000012
+    },
+    "ele": {
+      "n": 2510,
+      "missing": 0,
+      "first": 772,
+      "last": 785.8,
+      "sum": 1079437.8
+    },
+    "timestamp": {
+      "n": 2510,
+      "missing": 0,
+      "first": 1597088198,
+      "last": 1597093837,
+      "sum": 7306098
+    },
+    "segment": {
+      "n": 2510,
+      "missing": 0,
+      "first": 1,
+      "last": 1,
+      "sum": 0
+    },
+    "atemp": {
+      "n": 2510,
+      "missing": 0,
+      "first": 27,
+      "last": 19,
+      "sum": -13876
+    },
+    "hr": {
+      "n": 2510,
+      "missing": 0,
+      "first": 106,
+      "last": 132,
+      "sum": 71146
+    },
+    "cad": {
+      "n": 2510,
+      "missing": 0,
+      "first": 47,
+      "last": 81,
+      "sum": -479
+    }
+  },
+  "gpx_route.gpx": {
+    "lon": {
+      "n": 410,
+      "missing": 0,
+      "first": -70.58146,
+      "last": -70.58199,
+      "sum": 0.497405001740219
+    },
+    "lat": {
+      "n": 410,
+      "missing": 0,
+      "first": -33.36666,
+      "last": -33.36664,
+      "sum": 3.26209499787853
+    },
+    "ele": {
+      "n": 410,
+      "missing": 0,
+      "first": 773.8,
+      "last": 773.51,
+      "sum": 155575.36
+    },
+    "segment": {
+      "n": 410,
+      "missing": 0,
+      "first": 1,
+      "last": 1,
+      "sum": 0
+    }
+  },
+  "kml_route.kml": {
+    "lon": {
+      "n": 2509,
+      "missing": 0,
+      "first": -70.581438,
+      "last": -70.58199,
+      "sum": 2.94043000001435
+    },
+    "lat": {
+      "n": 2509,
+      "missing": 0,
+      "first": -33.366616,
+      "last": -33.36658,
+      "sum": 21.9873190000012
+    },
+    "ele": {
+      "n": 2509,
+      "missing": 0,
+      "first": 774,
+      "last": 779,
+      "sum": 1059854
+    },
+    "segment": {
+      "n": 2509,
+      "missing": 0,
+      "first": 1,
+      "last": 1,
+      "sum": 0
+    }
+  },
+  "kmz_route.kmz": {
+    "lon": {
+      "n": 410,
+      "missing": 0,
+      "first": -70.58146,
+      "last": -70.58199,
+      "sum": 0.497405200002618
+    },
+    "lat": {
+      "n": 410,
+      "missing": 0,
+      "first": -33.36666,
+      "last": -33.36664,
+      "sum": 3.26209500000093
+    },
+    "ele": {
+      "n": 410,
+      "missing": 0,
+      "first": 772,
+      "last": 776,
+      "sum": 157928
+    },
+    "segment": {
+      "n": 410,
+      "missing": 0,
+      "first": 1,
+      "last": 1,
+      "sum": 0
+    }
+  },
+  "tcx_activity.tcx": {
+    "lon": {
+      "n": 2510,
+      "missing": 0,
+      "first": -70.5814378,
+      "last": -70.5819896,
+      "sum": 2.93860440000837
+    },
+    "lat": {
+      "n": 2510,
+      "missing": 0,
+      "first": -33.3666157,
+      "last": -33.3665796,
+      "sum": 22.0022870999923
+    },
+    "ele": {
+      "n": 2510,
+      "missing": 0,
+      "first": 774,
+      "last": 779,
+      "sum": 1060670
+    },
+    "timestamp": {
+      "n": 2510,
+      "missing": 0,
+      "first": 1597088198,
+      "last": 1597093837,
+      "sum": 7306098
+    },
+    "segment": {
+      "n": 2510,
+      "missing": 0,
+      "first": 1,
+      "last": 8,
+      "sum": 6409
+    }
+  },
+  "tcx_route.tcx": {
+    "lon": {
+      "n": 410,
+      "missing": 0,
+      "first": -70.58146,
+      "last": -70.58199,
+      "sum": 0.49740500000263
+    },
+    "lat": {
+      "n": 410,
+      "missing": 0,
+      "first": -33.36666,
+      "last": -33.36664,
+      "sum": 3.26209500000093
+    },
+    "ele": {
+      "n": 410,
+      "missing": 0,
+      "first": 773.8,
+      "last": 773.51,
+      "sum": 155575.36
+    },
+    "timestamp": {
+      "n": 410,
+      "missing": 0,
+      "first": 1637936864,
+      "last": 1637940113,
+      "sum": 665907
+    },
+    "segment": {
+      "n": 410,
+      "missing": 0,
+      "first": 1,
+      "last": 1,
+      "sum": 0
+    },
+    "distance": {
+      "n": 410,
+      "missing": 0,
+      "first": 0,
+      "last": 7239.48052237076,
+      "sum": 1241381.17083008
+    }
+  },
+  "compressed_big_endian_chained.fit": {
+    "lon": {
+      "n": 6,
+      "missing": 0,
+      "first": -70.4999999888241,
+      "last": -70.699999993667,
+      "sum": -0.600000098347664
+    },
+    "lat": {
+      "n": 6,
+      "missing": 0,
+      "first": -33.3999999705702,
+      "last": -33.5999999754131,
+      "sum": -0.600000098347664
+    },
+    "timestamp": {
+      "n": 6,
+      "missing": 0,
+      "first": 1631065630,
+      "last": 1631065635,
+      "sum": 12
+    },
+    "segment": {
+      "n": 6,
+      "missing": 0,
+      "first": 1,
+      "last": 2,
+      "sum": 3
+    },
+    "hr": {
+      "n": 6,
+      "missing": 2,
+      "first": 140,
+      "last": 142,
+      "sum": 4
+    }
+  },
+  "laps.tcx": {
+    "lon": {
+      "n": 4,
+      "missing": 0,
+      "first": -70.1,
+      "last": -70.4,
+      "sum": -0.600000000000023
+    },
+    "lat": {
+      "n": 4,
+      "missing": 0,
+      "first": -33.4,
+      "last": -33.4,
+      "sum": 0
+    },
+    "ele": {
+      "n": 4,
+      "missing": 3,
+      "first": 800.5,
+      "last": null,
+      "sum": 0
+    },
+    "timestamp": {
+      "n": 4,
+      "missing": 0,
+      "first": 1704103201,
+      "last": 1704103231,
+      "sum": 60
+    },
+    "segment": {
+      "n": 4,
+      "missing": 0,
+      "first": 1,
+      "last": 2,
+      "sum": 2
+    },
+    "hr": {
+      "n": 4,
+      "missing": 3,
+      "first": 120,
+      "last": null,
+      "sum": 0
+    },
+    "cad": {
+      "n": 4,
+      "missing": 3,
+      "first": 85,
+      "last": null,
+      "sum": 0
+    },
+    "power": {
+      "n": 4,
+      "missing": 3,
+      "first": 210,
+      "last": null,
+      "sum": 0
+    },
+    "speed": {
+      "n": 4,
+      "missing": 3,
+      "first": 2.5,
+      "last": null,
+      "sum": 0
+    },
+    "distance": {
+      "n": 4,
+      "missing": 3,
+      "first": 12.5,
+      "last": null,
+      "sum": 0
+    }
+  },
+  "tracks.kml": {
+    "lon": {
+      "n": 3,
+      "missing": 0,
+      "first": -70.5,
+      "last": -70.7,
+      "sum": -0.299999999999997
+    },
+    "lat": {
+      "n": 3,
+      "missing": 0,
+      "first": -33.4,
+      "last": -33.6,
+      "sum": -0.300000000000004
+    },
+    "ele": {
+      "n": 3,
+      "missing": 1,
+      "first": 800,
+      "last": null,
+      "sum": 5.5
+    },
+    "timestamp": {
+      "n": 3,
+      "missing": 0,
+      "first": 1704103200,
+      "last": 1704106800,
+      "sum": 3605.5
+    },
+    "segment": {
+      "n": 3,
+      "missing": 0,
+      "first": 1,
+      "last": 2,
+      "sum": 1
+    }
+  },
+  "truncated.fit": {
+    "lon": {
+      "n": 2,
+      "missing": 0,
+      "first": -70.4999999888241,
+      "last": -70.6000000331551,
+      "sum": -0.100000044330955
+    },
+    "lat": {
+      "n": 2,
+      "missing": 0,
+      "first": -33.3999999705702,
+      "last": -33.5000000149012,
+      "sum": -0.100000044330955
+    },
+    "timestamp": {
+      "n": 2,
+      "missing": 0,
+      "first": 1631065630,
+      "last": 1631065631,
+      "sum": 1
+    },
+    "segment": {
+      "n": 2,
+      "missing": 0,
+      "first": 1,
+      "last": 1,
+      "sum": 0
+    },
+    "hr": {
+      "n": 2,
+      "missing": 1,
+      "first": 140,
+      "last": null,
+      "sum": 0
+    }
+  }
+}

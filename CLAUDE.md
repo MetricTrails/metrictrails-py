@@ -17,8 +17,13 @@ CRAN is the source of truth; this code is a translation, not a reimplementation.
   parity/make_golden.R (R repo) from the CRAN release matches this port. When R
   adds a function or an argument, also add golden cases to make_golden.R in the
   R repo.
-- Ports follow CRAN releases only, never the R main branch. R_VERSION holds the
-  R version this port reproduces; the port's own version is the same number.
+- `main` follows CRAN releases only. R_VERSION holds the R version this port
+  reproduces; the port's own version is the same number.
+- `dev` may carry a function already in the R `dev` branch, before its CRAN
+  release (decision of 23 Dec 2026, for the multi-format reader). It is merged
+  into `main` when R reaches CRAN. CHANGELOG.md says what it carries.
 - Australian English in documentation and comments.
 
 Test: pytest -q tests/test_parity.py (with METRICTRAILS_GOLDEN=golden)
+
+Readers (no golden cases needed): pytest -q tests/test_readers.py
