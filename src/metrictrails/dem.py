@@ -20,7 +20,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import _rstats as rs
-from ._utils import check_columns, to_lonlat, to_metric, utm_epsg, _project
+from ._utils import check_columns, segment_id, to_lonlat, to_metric, utm_epsg, _project
 
 
 
@@ -369,6 +369,93 @@ def _extract_1m(dem, lon, lat, extract):
     return ((1 - f) * cell(x, y) + f * cell(x + 1, y)) * (1 - g) + ((1 - f) * cell(x, y + 1) + f * cell(x + 1, y + 1)) * g
 
 
+def _slope_dem(dem, lon, lat):
+    """Slope of the ground (rise over run) to the east and to the north, over two cells."""
+    dx, dy = dem.xres, dem.yres
+    east = extract_bilinear(dem, lon + dx, lat) - extract_bilinear(dem, lon - dx, lat)
+    north = extract_bilinear(dem, lon, lat + dy) - extract_bilinear(dem, lon, lat - dy)
+    return np.stack([east / (2 * dx * 111320 * np.cos(lat * math.pi / 180)), north / (2 * dy * 111132)], axis=1)
+
+
+def _fit_track(lon, lat, ele, slope, segment, pos_error):
+    """Elevation fitted along the track: the smoothest profile that agrees with the DEM within its error.
+
+    That error is 0.3 m on the flat, and grows with the slope across the track, where a few metres aside
+    (`pos_error`) is another elevation. Climbing straight up, the slope across is zero and the DEM is
+    followed closely.
+    """
+    out = ele.copy()
+    kx = 111320 * np.cos(lat * math.pi / 180)
+    for g in np.unique(segment):
+        rows = np.flatnonzero((segment == g) & ~np.isnan(lon) & ~np.isnan(lat))
+        n = len(rows)
+        if n < 4:
+            continue
+        dx = np.diff(lon[rows]) * kx[rows[1:]]
+        dy = np.diff(lat[rows]) * 111132
+        s = np.concatenate([[0], np.cumsum(np.sqrt(dx ** 2 + dy ** 2))])
+
+        # the slope across the track, from its direction over the 15 m before and after
+        # (apart, so that turning back does not cancel them)
+        across, chord = np.zeros(n), np.zeros(n)
+        for side in (np.maximum(np.searchsorted(s, s - 15, side="right") - 1, 0),
+                     np.minimum(np.searchsorted(s, s + 15, side="left"), n - 1)):
+            dx = (lon[rows[side]] - lon[rows]) * kx[rows]
+            dy = (lat[rows[side]] - lat[rows]) * 111132
+            across += np.abs(dx * slope[rows, 1] - dy * slope[rows, 0])
+            chord += np.sqrt(dx ** 2 + dy ** 2)
+        across = np.where(chord < 1, np.hypot(slope[rows, 0], slope[rows, 1]), across / np.maximum(chord, 1))
+        across = np.nan_to_num(across)
+
+        # readings closer than half a metre are one knot
+        first, knot = [0], np.zeros(n, dtype=int)
+        for i in range(n):
+            if s[i] - s[first[-1]] >= 0.5:
+                first.append(i)
+            knot[i] = len(first) - 1
+        ok = ~np.isnan(ele[rows])
+        if ok[first].sum() < 4:
+            continue
+        h = np.diff(s[first])
+        width = np.minimum((np.concatenate([h[:1], h]) + np.concatenate([h, h[-1:]])) / 2, 30)
+        w = np.where(ok[first], width / 10 / ((across[first] * pos_error) ** 2 + 0.3 ** 2), 0)
+        z = _smooth_profile(np.where(ok, ele[rows], 0)[first], w, h, 3000)
+        out[rows] = np.where(ok, z[knot], np.nan)
+    return out
+
+
+def _smooth_profile(y, w, h, lam):
+    """The profile that minimises sum(w * (z - y)^2) + lam * (integral of the squared second
+    derivative), at knots `h` metres apart: a system of five diagonals."""
+    n = len(y)
+    p, q = 1 / h[:-1], 1 / h[1:]
+    m = -(p + q)
+    c = lam * 2 / (h[:-1] + h[1:])
+    a, b, d = np.array(w, dtype=float), np.zeros(n), np.zeros(n)  # the diagonal, and the two above it
+    a[:-2] += c * p * p
+    a[1:-1] += c * m * m
+    a[2:] += c * q * q
+    b[:-2] += c * p * m
+    b[1:-1] += c * m * q
+    d[:-2] += c * p * q
+    a, b, d, z = a.tolist(), b.tolist(), d.tolist(), (w * y).tolist()
+    for i in range(n):  # LDL' factors, in place
+        if i > 0:
+            a[i] -= b[i - 1] ** 2 * a[i - 1]
+            z[i] -= b[i - 1] * z[i - 1]
+            b[i] -= b[i - 1] * d[i - 1] * a[i - 1]
+        if i > 1:
+            a[i] -= d[i - 2] ** 2 * a[i - 2]
+            z[i] -= d[i - 2] * z[i - 2]
+        b[i] /= a[i]
+        d[i] /= a[i]
+    for i in range(n):
+        z[i] /= a[i]
+    for i in range(n - 2, -1, -1):
+        z[i] -= b[i] * z[i + 1] + (d[i] * z[i + 2] if i < n - 2 else 0)
+    return np.array(z)
+
+
 def get_dem(data, z=None, res=1, method="bilinear", buffer=500, max_tiles=math.inf, smooth=30):
     """Read the Copernicus DEM GLO-30 around the stream and refine it to cells of `res` metres in its UTM zone.
 
@@ -416,8 +503,12 @@ def crop(dem, box):
                   dem.ymax - r0 * dem.yres, dem.xres, dem.yres, dem.crs)
 
 
-def ele_correction(data, dem=None, z=None, extract="bilinear", replace=True):
-    """Replace `ele` with DEM values (or add them as `ele_dem`)."""
+def ele_correction(data, dem=None, z=None, extract="bilinear", replace=True, pos_error=10):
+    """Replace `ele` with DEM values (or add them as `ele_dem`).
+
+    Without a `dem`, the elevation is fitted along the track, with a position error of `pos_error` metres across it;
+    0 reads the DEM at every reading.
+    """
     if extract not in ("bilinear", "simple"):
         raise ValueError("'extract' must be 'bilinear' or 'simple'")
     check_columns(data, ["lon", "lat"], "ele_correction")
@@ -430,11 +521,16 @@ def ele_correction(data, dem=None, z=None, extract="bilinear", replace=True):
         # by squares of a quarter of a degree, each in its UTM zone: long streams, and
         # stray readings, need no larger grid
         ele = np.full(len(lon), np.nan)
+        slope = np.full((len(lon), 2), np.nan)
         square = np.stack([np.floor(lon * 4), np.floor(lat * 4)], axis=1)
         ok = ~np.isnan(square).any(axis=1)
         for k in np.unique(square[ok], axis=0):
             i = np.flatnonzero((square == k).all(axis=1))
-            ele[i] = _extract_1m(_copernicus_dem({"lon": lon[i], "lat": lat[i]}, buffer=0), lon[i], lat[i], extract)
+            grid = _copernicus_dem({"lon": lon[i], "lat": lat[i]}, buffer=0)
+            ele[i] = _extract_1m(grid, lon[i], lat[i], extract)
+            slope[i] = _slope_dem(grid, lon[i], lat[i])
+        if pos_error > 0:
+            ele = _fit_track(lon, lat, ele, slope, segment_id(data), pos_error)
     else:
         dem = _as_raster(dem)
         pts = _project(lon, lat, "EPSG:4326", dem.crs)

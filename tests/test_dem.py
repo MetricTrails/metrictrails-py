@@ -43,11 +43,11 @@ def test_copernicus(name, kind, smooth):
 
 
 @pytest.mark.filterwarnings("ignore:.*empty cells")
-@pytest.mark.parametrize("kind,extract", [("direct", "bilinear"), ("nearest", "simple")])
-def test_far_apart(monkeypatch, kind, extract):
+@pytest.mark.parametrize("kind,extract,pos_error", [("fitted", "bilinear", 10), ("direct", "bilinear", 0), ("nearest", "simple", 0)])
+def test_far_apart(monkeypatch, kind, extract, pos_error):
     monkeypatch.setattr("metrictrails.dem._read_copernicus", fake)
     s = pd.DataFrame(FAR, dtype=float)
-    np.testing.assert_allclose(mt.ele_correction(s, extract=extract)["ele"], s[kind], rtol=0, atol=1e-6)
+    np.testing.assert_allclose(mt.ele_correction(s, extract=extract, pos_error=pos_error)["ele"], s[kind], rtol=0, atol=1e-6)
 
 
 def test_get_dem_is_projected(monkeypatch):
@@ -57,7 +57,7 @@ def test_get_dem_is_projected(monkeypatch):
     dem = mt.get_dem(s, buffer=20)
     assert dem.crs == "EPSG:32719" and dem.xres == 1 and dem.xmin % 1 == 0 and dem.ymax % 1 == 0
     ele = mt.ele_correction(s[["lon", "lat"]], dem=dem)["ele"]
-    assert np.abs(ele - mt.ele_correction(s[["lon", "lat"]])["ele"]).max() < 0.1
+    assert np.abs(ele - mt.ele_correction(s[["lon", "lat"]], pos_error=0)["ele"]).max() < 0.1
     assert mt.get_dem(s, res=None).xres > 20
     with pytest.warns(UserWarning, match="ignored"):
         mt.get_dem(s, z=14, res=30)
