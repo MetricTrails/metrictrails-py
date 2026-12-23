@@ -1,6 +1,6 @@
 """Reading and writing streams (port of R/read_stream.R and R/write_stream.R).
 
-Reads GPX, TCX, KML, KMZ and FIT; writes GPX.
+Reads GPX, TCX, KML, KMZ and FIT; writes GPX, TCX and KML.
 
 The R package reads GPX through GDAL (sf::st_read). This port parses the GPX
 text directly, reproducing what the GDAL GPX driver returns for track and
@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
-from ._utils import check_columns, segment_id, seconds_to_datetime
+from ._utils import check_columns, diff_by_segment, segment_id, seconds_to_datetime, to_metric, utm_epsg
 
 _ATTR = re.compile(r"""([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*("([^"]*)"|'([^']*)')""")
 _RESERVED = {"lon", "lat", "ele", "timestamp", "time", "segment", "lng", "longitude",
@@ -313,13 +313,26 @@ def _kmz_text(content, name):
         return z.read(inside[0]).decode("utf-8", errors="replace")
 
 
+def _kml_array(block, name, n):
+    """Values of one SimpleArrayData of a track.
+
+    NaN when it is not there or does not have one value per reading.
+    """
+    array = re.search(r'(?s)<(?:[A-Za-z0-9_]+:)?SimpleArrayData[^>]*\sname="' + name
+                      + r'"[^>]*>(.*?)(?:</(?:[A-Za-z0-9_]+:)?SimpleArrayData|$)', block)
+    value = re.findall(r"<(?:[A-Za-z0-9_]+:)?value(?:\s*/>|>[^<]*)", array.group(1)) if array else []
+    if len(value) != n:
+        return [np.nan] * n
+    return [_num(re.sub(r"^[^>]*>", "", v)) for v in value]
+
+
 def _kml_points(text):
     text = re.sub(r"(?s)<!\[CDATA\[.*?\]\]>", "", text)
     tags = _xml_tags(text, ["Track", "when", "coord", "LineString", "LinearRing", "Point", "coordinates"])
     shapes = []
-    for i, (name, _, end) in enumerate(tags):
+    for i, (name, start, end) in enumerate(tags):
         if name in ("Track", "LineString", "LinearRing", "Point"):
-            shapes.append({"name": name, "when": [], "coord": [], "coordinates": []})
+            shapes.append({"name": name, "start": start, "when": [], "coord": [], "coordinates": []})
         elif shapes:
             # text of the tag, up to the next one
             value = text[end:tags[i + 1][1] if i + 1 < len(tags) else len(text)]
@@ -327,9 +340,12 @@ def _kml_points(text):
     points = []
     for key, shape in enumerate(shapes):
         time = None
+        sensors = {}
         if shape["name"] == "Track":
             layer = "track"
             xyz = [v.split() for v in shape["coord"]]
+            block = text[shape["start"]:shapes[key + 1]["start"] if key + 1 < len(shapes) else len(text)]
+            sensors = {c: _kml_array(block, c, len(xyz)) for c in _SENSORS}
             if len(shape["when"]) == len(xyz):
                 time = [_iso_seconds(v) for v in shape["when"]]
         elif shape["name"] == "LineString":
@@ -340,7 +356,8 @@ def _kml_points(text):
         for i, v in enumerate(xyz):
             x, y, z = (_num(v[k]) if len(v) > k else np.nan for k in range(3))
             points.append({"layer": layer, "key": key, "lon": x, "lat": y, "ele": z,
-                           "timestamp": np.nan if time is None else time[i]})
+                           "timestamp": np.nan if time is None else time[i],
+                           **{c: v[i] for c, v in sensors.items()}})
     return points
 
 
@@ -467,49 +484,191 @@ def _fit_messages(content, first, end):
     return records, course, False
 
 
-# ---- Writing GPX --------------------------------------------------------------
+# ---- Writing GPX, TCX and KML -------------------------------------------------
 
-def _fmt_fixed(x, digits):
-    return "%.*f" % (digits, x)
+# decimals of every sensor that is written
+_SENSOR_DIGITS = {"hr": 0, "cad": 0, "atemp": 1, "power": 0}
 
 
-def write_stream(data, file, name=None):
-    """Write a stream as a GPX 1.1 track; returns `file`."""
-    check_columns(data, ["lon", "lat"], "write_stream")
-    text = write_stream_text(data, name=name)
+def write_stream(data, file, name=None, desc=None):
+    """Write a stream as a GPX, TCX or KML track; returns `file`.
+
+    The format is the extension of `file`. See the documentation of the R
+    package for what each format keeps.
+    """
+    fmt = re.sub(r"(?s)^.*\.", "", os.path.basename(file)).lower()
+    text = write_stream_text(data, name=name, desc=desc, format=fmt)
     with open(file, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)
     return file
 
 
-def write_stream_text(data, name=None):
-    """GPX text that write_stream() would write."""
+def write_stream_text(data, name=None, desc=None, format="gpx"):
+    """Text that write_stream() would write."""
     check_columns(data, ["lon", "lat"], "write_stream")
-    seg = segment_id(data)
-    lat = np.asarray(data["lat"], dtype=float)
-    lon = np.asarray(data["lon"], dtype=float)
-    has_ele = "ele" in data.columns
-    has_time = "timestamp" in data.columns
-    if has_ele:
-        ele = np.asarray(data["ele"], dtype=float)
-    if has_time:
-        ts = pd.to_datetime(data["timestamp"], utc=True)
+    lines = {"gpx": _gpx_lines, "tcx": _tcx_lines, "kml": _kml_lines}.get(format)
+    if lines is None:
+        raise ValueError("write_stream() writes GPX, TCX and KML files.")
+    return "\n".join(lines(data, name, desc)) + "\n"
+
+
+def _fmt_fixed(x, digits):
+    return "%.*f" % (digits, x)
+
+
+def _xml_escape(x):
+    return str(x).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _element(tag, value):
+    """<tag>value</tag>, and nothing where the value is missing (None)."""
+    return "" if value is None else f"<{tag}>{value}</{tag}>"
+
+
+def _column_text(data, column, digits):
+    """A numeric column as text; None where missing or when the stream does not have it."""
+    if column not in data.columns:
+        return [None] * len(data)
+    return [None if np.isnan(v) else _fmt_fixed(v, digits) for v in np.asarray(data[column], dtype=float)]
+
+
+def _sensor_text(data, column):
+    return _column_text(data, column, _SENSOR_DIGITS[column])
+
+
+def _epoch_ms(data):
+    """Milliseconds since the epoch, rounded; NaN where missing."""
+    seconds = (pd.to_datetime(data["timestamp"], utc=True) - pd.Timestamp(0, tz="UTC")).dt.total_seconds()
+    return np.floor(np.asarray(seconds, dtype=float) * 1000 + 0.5)
+
+
+def _time_text(data):
+    """ISO 8601 times in UTC, with milliseconds only when they are not zero."""
+    if "timestamp" not in data.columns:
+        return [None] * len(data)
+    out = []
+    for ms in _epoch_ms(data):
+        if np.isnan(ms):
+            out.append(None)
+            continue
+        whole, rest = divmod(int(ms), 1000)
+        text = datetime.fromtimestamp(whole, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+        out.append(text + (f".{rest:03d}Z" if rest else "Z"))
+    return out
+
+
+def _by_segment(seg, lines, start, end):
+    """The lines of every segment, between an opening and a closing one."""
+    out = []
+    for s in pd.unique(seg):
+        out += [start, *(p for p, g in zip(lines, seg) if g == s), end]
+    return out
+
+
+def _positions(data):
+    return tuple([_fmt_fixed(v, 8) for v in np.asarray(data[c], dtype=float)] for c in ("lon", "lat"))
+
+
+def _gpx_lines(data, name, desc):
+    lon, lat = _positions(data)
+    ele = _column_text(data, "ele", 2)
+    time = _time_text(data)
+    hr, cad, atemp, power = (_sensor_text(data, c) for c in ("hr", "cad", "atemp", "power"))
+    garmin = [_element("gpxtpx:atemp", atemp[i]) + _element("gpxtpx:hr", hr[i]) + _element("gpxtpx:cad", cad[i])
+              for i in range(len(data))]
     pts = []
     for i in range(len(data)):
-        p = '<trkpt lat="' + _fmt_fixed(lat[i], 8) + '" lon="' + _fmt_fixed(lon[i], 8) + '">'
-        if has_ele and not np.isnan(ele[i]):
-            p += "<ele>" + _fmt_fixed(ele[i], 2) + "</ele>"
-        if has_time and not pd.isna(ts.iloc[i]):
-            p += "<time>" + ts.iloc[i].floor("s").strftime("%Y-%m-%dT%H:%M:%SZ") + "</time>"
-        pts.append("      " + p + "</trkpt>")
+        extensions = _element("power", power[i]) + _element("gpxtpx:TrackPointExtension", garmin[i] or None)
+        pts.append(f'      <trkpt lat="{lat[i]}" lon="{lon[i]}">' + _element("ele", ele[i]) + _element("time", time[i])
+                   + _element("extensions", extensions or None) + "</trkpt>")
+    garmin_ns = ' xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1"' if any(garmin) else ""
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
-           '<gpx version="1.1" creator="metrictrails" xmlns="http://www.topografix.com/GPX/1/1">',
+           f'<gpx version="1.1" creator="metrictrails" xmlns="http://www.topografix.com/GPX/1/1"{garmin_ns}>',
            "  <trk>"]
     if name is not None:
-        out.append("    <name>" + str(name) + "</name>")
+        out.append(f"    <name>{_xml_escape(name)}</name>")
+    if desc is not None:
+        out.append(f"    <desc>{_xml_escape(desc)}</desc>")
+    return out + _by_segment(segment_id(data), pts, "    <trkseg>", "    </trkseg>") + ["  </trk>", "</gpx>"]
+
+
+def _tcx_lines(data, name, desc):
+    time = _time_text(data)
+    if None in time:
+        raise ValueError("TCX needs a time in every reading; write the stream as GPX or KML.")
+    seg = segment_id(data)
+    xy = to_metric(data["lon"], data["lat"], utm_epsg(data["lon"], data["lat"]))
+    metres = np.sum(np.sqrt(diff_by_segment(xy[:, 0], seg) ** 2 + diff_by_segment(xy[:, 1], seg) ** 2))
+    ms = _epoch_ms(data)
+    lon, lat = _positions(data)
+    ele = _column_text(data, "ele", 2)
+    hr, cad, power = (_sensor_text(data, c) for c in ("hr", "cad", "power"))
+    pts = []
+    for i in range(len(data)):
+        bpm = None if hr[i] is None else _element("Value", hr[i])
+        watts = None if power[i] is None else f"<ns3:TPX>{_element('ns3:Watts', power[i])}</ns3:TPX>"
+        pts.append(f"          <Trackpoint><Time>{time[i]}</Time><Position><LatitudeDegrees>{lat[i]}</LatitudeDegrees>"
+                   f"<LongitudeDegrees>{lon[i]}</LongitudeDegrees></Position>" + _element("AltitudeMeters", ele[i])
+                   + _element("HeartRateBpm", bpm) + _element("Cadence", cad[i]) + _element("Extensions", watts)
+                   + "</Trackpoint>")
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"'
+           ' xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">',
+           "  <Activities>", '    <Activity Sport="Other">', f"      <Id>{time[0]}</Id>",
+           f'      <Lap StartTime="{time[0]}">',
+           f"        <TotalTimeSeconds>{_fmt_fixed((ms[-1] - ms[0]) / 1000, 3)}</TotalTimeSeconds>",
+           f"        <DistanceMeters>{_fmt_fixed(metres, 2)}</DistanceMeters>",
+           "        <Calories>0</Calories>", "        <Intensity>Active</Intensity>",
+           "        <TriggerMethod>Manual</TriggerMethod>",
+           *_by_segment(seg, pts, "        <Track>", "        </Track>"), "      </Lap>"]
+    notes = [str(v) for v in (name, desc) if v is not None]
+    if notes:
+        out.append(f"      <Notes>{_xml_escape('. '.join(notes))}</Notes>")
+    return out + ["    </Activity>", "  </Activities>", "</TrainingCenterDatabase>"]
+
+
+def _kml_lines(data, name, desc):
+    seg = segment_id(data)
+    time = _time_text(data)
+    has_time = any(t is not None for t in time)
+    sensors = {c: _sensor_text(data, c) for c in _SENSOR_DIGITS} if has_time else {}
+    sensors = {c: v for c, v in sensors.items() if any(x is not None for x in v)}
+    lon, lat = _positions(data)
+    ele = _column_text(data, "ele", 2)
+
+    def xyz(i, sep):
+        return sep.join([lon[i], lat[i]] + ([] if ele[i] is None else [ele[i]]))
+
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">',
+           "  <Document>"]
+    if sensors:
+        out += ['    <Schema id="sensors">',
+                *(f'      <gx:SimpleArrayField name="{c}" type="float"/>' for c in sensors), "    </Schema>"]
+    out.append("    <Placemark>")
+    if name is not None:
+        out.append(f"      <name>{_xml_escape(name)}</name>")
+    if desc is not None:
+        out.append(f"      <description>{_xml_escape(desc)}</description>")
+    out.append("      <gx:MultiTrack>" if has_time else "      <MultiGeometry>")
     for s in pd.unique(seg):
-        out.append("    <trkseg>")
-        out.extend(p for p, g in zip(pts, seg) if g == s)
-        out.append("    </trkseg>")
-    out += ["  </trk>", "</gpx>"]
-    return "\n".join(out) + "\n"
+        rows = np.flatnonzero(np.asarray(seg) == s)
+        if has_time:
+            # an empty <when/> or <gx:value/> keeps the place of a missing value
+            out.append("        <gx:Track>")
+            out += ["          <when/>" if time[i] is None else f"          <when>{time[i]}</when>" for i in rows]
+            out += [f"          <gx:coord>{xyz(i, ' ')}</gx:coord>" for i in rows]
+            if sensors:
+                out.append('          <ExtendedData><SchemaData schemaUrl="#sensors">')
+                for c, v in sensors.items():
+                    out.append(f'            <gx:SimpleArrayData name="{c}">')
+                    out += ["              <gx:value/>" if v[i] is None else f"              <gx:value>{v[i]}</gx:value>"
+                            for i in rows]
+                    out.append("            </gx:SimpleArrayData>")
+                out.append("          </SchemaData></ExtendedData>")
+            out.append("        </gx:Track>")
+        else:
+            out += ["        <LineString><coordinates>", *(f"          {xyz(i, ',')}" for i in rows),
+                    "        </coordinates></LineString>"]
+    return out + ["      </gx:MultiTrack>" if has_time else "      </MultiGeometry>", "    </Placemark>",
+                  "  </Document>", "</kml>"]

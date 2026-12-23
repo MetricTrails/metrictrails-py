@@ -3,6 +3,20 @@
 # Cases: the example files of the package and the files in this folder.
 invisible(lapply(list.files("R", full.names = TRUE), source))
 folder = commandArgs(trailingOnly = TRUE)[1]
+
+# written.gpx, .tcx and .kml: write_stream() on 60 readings of the example
+# activity with a pause, sensors, missing values and a name to escape; the ports
+# must write the same text (test of write_stream) and read it back as R does
+s = read_stream("inst/extdata/gpx_activity.gpx")[1:60, ]
+s$segment = rep(1:2, each = 30)
+s$timestamp = s$timestamp + 0.25
+s$power = 200 + seq_len(60)
+s$hr[5] = NA
+s$ele[7] = NA
+for (format in c("gpx", "tcx", "kml")) {
+  write_stream(s, file.path(folder, paste0("written.", format)), name = "Loop <1> & back", desc = "MT-5")
+}
+
 files = c(list.files("inst/extdata", pattern = "\\.(gpx|tcx|kml|kmz|fit)$", full.names = TRUE),
           list.files(folder, pattern = "\\.(gpx|tcx|kml|kmz|fit)$", full.names = TRUE))
 cases = lapply(files, function(f) {

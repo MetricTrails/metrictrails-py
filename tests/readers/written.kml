@@ -1,0 +1,401 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">
+  <Document>
+    <Schema id="sensors">
+      <gx:SimpleArrayField name="hr" type="float"/>
+      <gx:SimpleArrayField name="cad" type="float"/>
+      <gx:SimpleArrayField name="atemp" type="float"/>
+      <gx:SimpleArrayField name="power" type="float"/>
+    </Schema>
+    <Placemark>
+      <name>Loop &lt;1&gt; &amp; back</name>
+      <description>MT-5</description>
+      <gx:MultiTrack>
+        <gx:Track>
+          <when>2020-08-10T19:36:38.250Z</when>
+          <when>2020-08-10T19:36:39.250Z</when>
+          <when>2020-08-10T19:36:42.250Z</when>
+          <when>2020-08-10T19:36:43.250Z</when>
+          <when>2020-08-10T19:36:44.250Z</when>
+          <when>2020-08-10T19:36:47.250Z</when>
+          <when>2020-08-10T19:36:49.250Z</when>
+          <when>2020-08-10T19:36:50.250Z</when>
+          <when>2020-08-10T19:36:53.250Z</when>
+          <when>2020-08-10T19:36:56.250Z</when>
+          <when>2020-08-10T19:37:03.250Z</when>
+          <when>2020-08-10T19:37:10.250Z</when>
+          <when>2020-08-10T19:37:17.250Z</when>
+          <when>2020-08-10T19:37:18.250Z</when>
+          <when>2020-08-10T19:37:22.250Z</when>
+          <when>2020-08-10T19:37:27.250Z</when>
+          <when>2020-08-10T19:37:32.250Z</when>
+          <when>2020-08-10T19:37:39.250Z</when>
+          <when>2020-08-10T19:37:41.250Z</when>
+          <when>2020-08-10T19:37:47.250Z</when>
+          <when>2020-08-10T19:37:50.250Z</when>
+          <when>2020-08-10T19:37:53.250Z</when>
+          <when>2020-08-10T19:38:00.250Z</when>
+          <when>2020-08-10T19:38:06.250Z</when>
+          <when>2020-08-10T19:38:07.250Z</when>
+          <when>2020-08-10T19:38:09.250Z</when>
+          <when>2020-08-10T19:38:12.250Z</when>
+          <when>2020-08-10T19:38:14.250Z</when>
+          <when>2020-08-10T19:38:19.250Z</when>
+          <when>2020-08-10T19:38:23.250Z</when>
+          <gx:coord>-70.58143800 -33.36661600 772.00</gx:coord>
+          <gx:coord>-70.58146500 -33.36661900 771.00</gx:coord>
+          <gx:coord>-70.58154900 -33.36660800 771.60</gx:coord>
+          <gx:coord>-70.58157700 -33.36660300 771.40</gx:coord>
+          <gx:coord>-70.58161500 -33.36660500 771.40</gx:coord>
+          <gx:coord>-70.58171600 -33.36660000 771.40</gx:coord>
+          <gx:coord>-70.58177400 -33.36659500</gx:coord>
+          <gx:coord>-70.58180600 -33.36660000 771.40</gx:coord>
+          <gx:coord>-70.58191100 -33.36662900 771.60</gx:coord>
+          <gx:coord>-70.58201100 -33.36665100 771.60</gx:coord>
+          <gx:coord>-70.58223600 -33.36673300 772.00</gx:coord>
+          <gx:coord>-70.58244900 -33.36681800 771.40</gx:coord>
+          <gx:coord>-70.58266200 -33.36687600 772.20</gx:coord>
+          <gx:coord>-70.58269100 -33.36688300 772.60</gx:coord>
+          <gx:coord>-70.58279700 -33.36691900 772.60</gx:coord>
+          <gx:coord>-70.58293000 -33.36696700 772.80</gx:coord>
+          <gx:coord>-70.58304800 -33.36700400 772.60</gx:coord>
+          <gx:coord>-70.58325400 -33.36702900 772.40</gx:coord>
+          <gx:coord>-70.58331000 -33.36703200 772.20</gx:coord>
+          <gx:coord>-70.58349000 -33.36705900 772.80</gx:coord>
+          <gx:coord>-70.58357900 -33.36706500 773.00</gx:coord>
+          <gx:coord>-70.58367100 -33.36706600 773.00</gx:coord>
+          <gx:coord>-70.58389900 -33.36707000 773.20</gx:coord>
+          <gx:coord>-70.58408100 -33.36703100 772.60</gx:coord>
+          <gx:coord>-70.58410900 -33.36701800 772.40</gx:coord>
+          <gx:coord>-70.58416000 -33.36698100 772.00</gx:coord>
+          <gx:coord>-70.58422500 -33.36692900 771.20</gx:coord>
+          <gx:coord>-70.58426900 -33.36689400 770.80</gx:coord>
+          <gx:coord>-70.58438900 -33.36681700 771.00</gx:coord>
+          <gx:coord>-70.58451600 -33.36680500 771.40</gx:coord>
+          <ExtendedData><SchemaData schemaUrl="#sensors">
+            <gx:SimpleArrayData name="hr">
+              <gx:value>106</gx:value>
+              <gx:value>108</gx:value>
+              <gx:value>111</gx:value>
+              <gx:value>114</gx:value>
+              <gx:value/>
+              <gx:value>121</gx:value>
+              <gx:value>125</gx:value>
+              <gx:value>127</gx:value>
+              <gx:value>130</gx:value>
+              <gx:value>133</gx:value>
+              <gx:value>134</gx:value>
+              <gx:value>130</gx:value>
+              <gx:value>127</gx:value>
+              <gx:value>126</gx:value>
+              <gx:value>129</gx:value>
+              <gx:value>130</gx:value>
+              <gx:value>128</gx:value>
+              <gx:value>128</gx:value>
+              <gx:value>131</gx:value>
+              <gx:value>129</gx:value>
+              <gx:value>130</gx:value>
+              <gx:value>129</gx:value>
+              <gx:value>128</gx:value>
+              <gx:value>130</gx:value>
+              <gx:value>127</gx:value>
+              <gx:value>129</gx:value>
+              <gx:value>129</gx:value>
+              <gx:value>130</gx:value>
+              <gx:value>130</gx:value>
+              <gx:value>130</gx:value>
+            </gx:SimpleArrayData>
+            <gx:SimpleArrayData name="cad">
+              <gx:value>47</gx:value>
+              <gx:value>47</gx:value>
+              <gx:value>76</gx:value>
+              <gx:value>76</gx:value>
+              <gx:value>77</gx:value>
+              <gx:value>79</gx:value>
+              <gx:value>79</gx:value>
+              <gx:value>79</gx:value>
+              <gx:value>79</gx:value>
+              <gx:value>80</gx:value>
+              <gx:value>80</gx:value>
+              <gx:value>81</gx:value>
+              <gx:value>79</gx:value>
+              <gx:value>79</gx:value>
+              <gx:value>81</gx:value>
+              <gx:value>80</gx:value>
+              <gx:value>80</gx:value>
+              <gx:value>76</gx:value>
+              <gx:value>81</gx:value>
+              <gx:value>81</gx:value>
+              <gx:value>82</gx:value>
+              <gx:value>80</gx:value>
+              <gx:value>81</gx:value>
+              <gx:value>80</gx:value>
+              <gx:value>80</gx:value>
+              <gx:value>80</gx:value>
+              <gx:value>81</gx:value>
+              <gx:value>81</gx:value>
+              <gx:value>80</gx:value>
+              <gx:value>82</gx:value>
+            </gx:SimpleArrayData>
+            <gx:SimpleArrayData name="atemp">
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>27.0</gx:value>
+              <gx:value>26.0</gx:value>
+              <gx:value>26.0</gx:value>
+              <gx:value>26.0</gx:value>
+              <gx:value>26.0</gx:value>
+              <gx:value>26.0</gx:value>
+              <gx:value>26.0</gx:value>
+              <gx:value>26.0</gx:value>
+              <gx:value>26.0</gx:value>
+              <gx:value>26.0</gx:value>
+              <gx:value>26.0</gx:value>
+              <gx:value>26.0</gx:value>
+              <gx:value>26.0</gx:value>
+              <gx:value>26.0</gx:value>
+            </gx:SimpleArrayData>
+            <gx:SimpleArrayData name="power">
+              <gx:value>201</gx:value>
+              <gx:value>202</gx:value>
+              <gx:value>203</gx:value>
+              <gx:value>204</gx:value>
+              <gx:value>205</gx:value>
+              <gx:value>206</gx:value>
+              <gx:value>207</gx:value>
+              <gx:value>208</gx:value>
+              <gx:value>209</gx:value>
+              <gx:value>210</gx:value>
+              <gx:value>211</gx:value>
+              <gx:value>212</gx:value>
+              <gx:value>213</gx:value>
+              <gx:value>214</gx:value>
+              <gx:value>215</gx:value>
+              <gx:value>216</gx:value>
+              <gx:value>217</gx:value>
+              <gx:value>218</gx:value>
+              <gx:value>219</gx:value>
+              <gx:value>220</gx:value>
+              <gx:value>221</gx:value>
+              <gx:value>222</gx:value>
+              <gx:value>223</gx:value>
+              <gx:value>224</gx:value>
+              <gx:value>225</gx:value>
+              <gx:value>226</gx:value>
+              <gx:value>227</gx:value>
+              <gx:value>228</gx:value>
+              <gx:value>229</gx:value>
+              <gx:value>230</gx:value>
+            </gx:SimpleArrayData>
+          </SchemaData></ExtendedData>
+        </gx:Track>
+        <gx:Track>
+          <when>2020-08-10T19:38:24.250Z</when>
+          <when>2020-08-10T19:38:28.250Z</when>
+          <when>2020-08-10T19:38:30.250Z</when>
+          <when>2020-08-10T19:38:32.250Z</when>
+          <when>2020-08-10T19:38:34.250Z</when>
+          <when>2020-08-10T19:38:35.250Z</when>
+          <when>2020-08-10T19:38:37.250Z</when>
+          <when>2020-08-10T19:38:38.250Z</when>
+          <when>2020-08-10T19:38:39.250Z</when>
+          <when>2020-08-10T19:38:43.250Z</when>
+          <when>2020-08-10T19:38:44.250Z</when>
+          <when>2020-08-10T19:38:45.250Z</when>
+          <when>2020-08-10T19:38:48.250Z</when>
+          <when>2020-08-10T19:38:50.250Z</when>
+          <when>2020-08-10T19:38:53.250Z</when>
+          <when>2020-08-10T19:38:55.250Z</when>
+          <when>2020-08-10T19:38:57.250Z</when>
+          <when>2020-08-10T19:38:58.250Z</when>
+          <when>2020-08-10T19:38:59.250Z</when>
+          <when>2020-08-10T19:39:05.250Z</when>
+          <when>2020-08-10T19:39:08.250Z</when>
+          <when>2020-08-10T19:39:11.250Z</when>
+          <when>2020-08-10T19:39:13.250Z</when>
+          <when>2020-08-10T19:39:15.250Z</when>
+          <when>2020-08-10T19:39:17.250Z</when>
+          <when>2020-08-10T19:39:18.250Z</when>
+          <when>2020-08-10T19:39:20.250Z</when>
+          <when>2020-08-10T19:39:23.250Z</when>
+          <when>2020-08-10T19:39:26.250Z</when>
+          <when>2020-08-10T19:39:31.250Z</when>
+          <gx:coord>-70.58454900 -33.36680100 771.20</gx:coord>
+          <gx:coord>-70.58466400 -33.36679000 771.00</gx:coord>
+          <gx:coord>-70.58469700 -33.36676200 771.00</gx:coord>
+          <gx:coord>-70.58469200 -33.36673100 771.40</gx:coord>
+          <gx:coord>-70.58467900 -33.36671000 771.80</gx:coord>
+          <gx:coord>-70.58467100 -33.36669800 772.20</gx:coord>
+          <gx:coord>-70.58466600 -33.36667800 772.80</gx:coord>
+          <gx:coord>-70.58467600 -33.36667400 773.20</gx:coord>
+          <gx:coord>-70.58468900 -33.36666300 773.20</gx:coord>
+          <gx:coord>-70.58470900 -33.36661300 773.80</gx:coord>
+          <gx:coord>-70.58471400 -33.36659900 774.20</gx:coord>
+          <gx:coord>-70.58471700 -33.36658400 774.60</gx:coord>
+          <gx:coord>-70.58471700 -33.36653700 775.80</gx:coord>
+          <gx:coord>-70.58471200 -33.36650800 776.40</gx:coord>
+          <gx:coord>-70.58470700 -33.36647100 777.00</gx:coord>
+          <gx:coord>-70.58471300 -33.36645100 778.00</gx:coord>
+          <gx:coord>-70.58472500 -33.36642300 779.40</gx:coord>
+          <gx:coord>-70.58472600 -33.36641000 780.00</gx:coord>
+          <gx:coord>-70.58473200 -33.36639900 780.40</gx:coord>
+          <gx:coord>-70.58473400 -33.36633400 781.00</gx:coord>
+          <gx:coord>-70.58473800 -33.36630600 781.60</gx:coord>
+          <gx:coord>-70.58473800 -33.36627300 782.60</gx:coord>
+          <gx:coord>-70.58474300 -33.36625100 783.20</gx:coord>
+          <gx:coord>-70.58474400 -33.36622900 784.00</gx:coord>
+          <gx:coord>-70.58474600 -33.36620700 784.80</gx:coord>
+          <gx:coord>-70.58474600 -33.36619800 785.00</gx:coord>
+          <gx:coord>-70.58474500 -33.36617900 785.20</gx:coord>
+          <gx:coord>-70.58473500 -33.36616000 786.00</gx:coord>
+          <gx:coord>-70.58471200 -33.36613300 787.40</gx:coord>
+          <gx:coord>-70.58468200 -33.36609300 788.80</gx:coord>
+          <ExtendedData><SchemaData schemaUrl="#sensors">
+            <gx:SimpleArrayData name="hr">
+              <gx:value>133</gx:value>
+              <gx:value>131</gx:value>
+              <gx:value>130</gx:value>
+              <gx:value>129</gx:value>
+              <gx:value>130</gx:value>
+              <gx:value>128</gx:value>
+              <gx:value>129</gx:value>
+              <gx:value>128</gx:value>
+              <gx:value>128</gx:value>
+              <gx:value>125</gx:value>
+              <gx:value>129</gx:value>
+              <gx:value>127</gx:value>
+              <gx:value>126</gx:value>
+              <gx:value>126</gx:value>
+              <gx:value>126</gx:value>
+              <gx:value>125</gx:value>
+              <gx:value>121</gx:value>
+              <gx:value>124</gx:value>
+              <gx:value>122</gx:value>
+              <gx:value>119</gx:value>
+              <gx:value>117</gx:value>
+              <gx:value>114</gx:value>
+              <gx:value>114</gx:value>
+              <gx:value>115</gx:value>
+              <gx:value>111</gx:value>
+              <gx:value>111</gx:value>
+              <gx:value>109</gx:value>
+              <gx:value>110</gx:value>
+              <gx:value>110</gx:value>
+              <gx:value>110</gx:value>
+            </gx:SimpleArrayData>
+            <gx:SimpleArrayData name="cad">
+              <gx:value>82</gx:value>
+              <gx:value>80</gx:value>
+              <gx:value>79</gx:value>
+              <gx:value>79</gx:value>
+              <gx:value>76</gx:value>
+              <gx:value>76</gx:value>
+              <gx:value>65</gx:value>
+              <gx:value>65</gx:value>
+              <gx:value>65</gx:value>
+              <gx:value>0</gx:value>
+              <gx:value>0</gx:value>
+              <gx:value>0</gx:value>
+              <gx:value>0</gx:value>
+              <gx:value>0</gx:value>
+              <gx:value>67</gx:value>
+              <gx:value>68</gx:value>
+              <gx:value>68</gx:value>
+              <gx:value>68</gx:value>
+              <gx:value>67</gx:value>
+              <gx:value>61</gx:value>
+              <gx:value>59</gx:value>
+              <gx:value>60</gx:value>
+              <gx:value>60</gx:value>
+              <gx:value>60</gx:value>
+              <gx:value>0</gx:value>
+              <gx:value>0</gx:value>
+              <gx:value>15</gx:value>
+              <gx:value>59</gx:value>
+              <gx:value>57</gx:value>
+              <gx:value>15</gx:value>
+            </gx:SimpleArrayData>
+            <gx:SimpleArrayData name="atemp">
+              <gx:value>26.0</gx:value>
+              <gx:value>26.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+              <gx:value>25.0</gx:value>
+            </gx:SimpleArrayData>
+            <gx:SimpleArrayData name="power">
+              <gx:value>231</gx:value>
+              <gx:value>232</gx:value>
+              <gx:value>233</gx:value>
+              <gx:value>234</gx:value>
+              <gx:value>235</gx:value>
+              <gx:value>236</gx:value>
+              <gx:value>237</gx:value>
+              <gx:value>238</gx:value>
+              <gx:value>239</gx:value>
+              <gx:value>240</gx:value>
+              <gx:value>241</gx:value>
+              <gx:value>242</gx:value>
+              <gx:value>243</gx:value>
+              <gx:value>244</gx:value>
+              <gx:value>245</gx:value>
+              <gx:value>246</gx:value>
+              <gx:value>247</gx:value>
+              <gx:value>248</gx:value>
+              <gx:value>249</gx:value>
+              <gx:value>250</gx:value>
+              <gx:value>251</gx:value>
+              <gx:value>252</gx:value>
+              <gx:value>253</gx:value>
+              <gx:value>254</gx:value>
+              <gx:value>255</gx:value>
+              <gx:value>256</gx:value>
+              <gx:value>257</gx:value>
+              <gx:value>258</gx:value>
+              <gx:value>259</gx:value>
+              <gx:value>260</gx:value>
+            </gx:SimpleArrayData>
+          </SchemaData></ExtendedData>
+        </gx:Track>
+      </gx:MultiTrack>
+    </Placemark>
+  </Document>
+</kml>

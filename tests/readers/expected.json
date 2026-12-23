@@ -468,5 +468,193 @@
       "last": null,
       "sum": 0
     }
+  },
+  "written.gpx": {
+    "lon": {
+      "n": 60,
+      "missing": 0,
+      "first": -70.581438,
+      "last": -70.584682,
+      "sum": -0.141564999999616
+    },
+    "lat": {
+      "n": 60,
+      "missing": 0,
+      "first": -33.366616,
+      "last": -33.366093,
+      "sum": -0.00202699999998401
+    },
+    "ele": {
+      "n": 60,
+      "missing": 1,
+      "first": 772,
+      "last": 788.8,
+      "sum": 186.6
+    },
+    "timestamp": {
+      "n": 60,
+      "missing": 0,
+      "first": 1597088198.25,
+      "last": 1597088371.25,
+      "sum": 5566
+    },
+    "segment": {
+      "n": 60,
+      "missing": 0,
+      "first": 1,
+      "last": 2,
+      "sum": 30
+    },
+    "power": {
+      "n": 60,
+      "missing": 0,
+      "first": 201,
+      "last": 260,
+      "sum": 1770
+    },
+    "atemp": {
+      "n": 60,
+      "missing": 0,
+      "first": 27,
+      "last": 25,
+      "sum": -71
+    },
+    "hr": {
+      "n": 60,
+      "missing": 1,
+      "first": 106,
+      "last": 110,
+      "sum": 1062
+    },
+    "cad": {
+      "n": 60,
+      "missing": 0,
+      "first": 47,
+      "last": 15,
+      "sum": 955
+    }
+  },
+  "written.kml": {
+    "lon": {
+      "n": 60,
+      "missing": 0,
+      "first": -70.581438,
+      "last": -70.584682,
+      "sum": -0.141564999999616
+    },
+    "lat": {
+      "n": 60,
+      "missing": 0,
+      "first": -33.366616,
+      "last": -33.366093,
+      "sum": -0.00202699999998401
+    },
+    "ele": {
+      "n": 60,
+      "missing": 1,
+      "first": 772,
+      "last": 788.8,
+      "sum": 186.6
+    },
+    "timestamp": {
+      "n": 60,
+      "missing": 0,
+      "first": 1597088198.25,
+      "last": 1597088371.25,
+      "sum": 5566
+    },
+    "segment": {
+      "n": 60,
+      "missing": 0,
+      "first": 1,
+      "last": 2,
+      "sum": 30
+    },
+    "hr": {
+      "n": 60,
+      "missing": 1,
+      "first": 106,
+      "last": 110,
+      "sum": 1062
+    },
+    "cad": {
+      "n": 60,
+      "missing": 0,
+      "first": 47,
+      "last": 15,
+      "sum": 955
+    },
+    "atemp": {
+      "n": 60,
+      "missing": 0,
+      "first": 27,
+      "last": 25,
+      "sum": -71
+    },
+    "power": {
+      "n": 60,
+      "missing": 0,
+      "first": 201,
+      "last": 260,
+      "sum": 1770
+    }
+  },
+  "written.tcx": {
+    "lon": {
+      "n": 60,
+      "missing": 0,
+      "first": -70.581438,
+      "last": -70.584682,
+      "sum": -0.141564999999616
+    },
+    "lat": {
+      "n": 60,
+      "missing": 0,
+      "first": -33.366616,
+      "last": -33.366093,
+      "sum": -0.00202699999998401
+    },
+    "ele": {
+      "n": 60,
+      "missing": 1,
+      "first": 772,
+      "last": 788.8,
+      "sum": 186.6
+    },
+    "timestamp": {
+      "n": 60,
+      "missing": 0,
+      "first": 1597088198.25,
+      "last": 1597088371.25,
+      "sum": 5566
+    },
+    "segment": {
+      "n": 60,
+      "missing": 0,
+      "first": 1,
+      "last": 2,
+      "sum": 30
+    },
+    "hr": {
+      "n": 60,
+      "missing": 1,
+      "first": 106,
+      "last": 110,
+      "sum": 1062
+    },
+    "cad": {
+      "n": 60,
+      "missing": 0,
+      "first": 47,
+      "last": 15,
+      "sum": 955
+    },
+    "power": {
+      "n": 60,
+      "missing": 0,
+      "first": 201,
+      "last": 260,
+      "sum": 1770
+    }
   }
 }

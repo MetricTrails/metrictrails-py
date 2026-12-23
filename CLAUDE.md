@@ -26,4 +26,4 @@ CRAN is the source of truth; this code is a translation, not a reimplementation.
 
 Test: pytest -q tests/test_parity.py (with METRICTRAILS_GOLDEN=golden)
 
-Readers (no golden cases needed): pytest -q tests/test_readers.py
+Readers and writers (no golden cases needed): pytest -q tests/test_readers.py tests/test_write.py
