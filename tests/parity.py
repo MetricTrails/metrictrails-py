@@ -161,10 +161,12 @@ def run_case(name, spec, golden):
             result = mt.read_stream(mt.extdata(args.pop("file")), **args)
         elif fun == "write_stream":
             text = mt.write_stream_text(inputs["data"], **args)
-            want = open(os.path.join(d, "output.gpx"), encoding="utf-8").read().replace("\r\n", "\n")
-            return (text == want), 0.0, ([] if text == want else ["GPX text differs"])
+            fmt = args.get("format", "gpx")
+            want = open(os.path.join(d, f"output.{fmt}"), encoding="utf-8").read().replace("\r\n", "\n")
+            return (text == want), 0.0, ([] if text == want else [f"{fmt} text differs"])
         elif fun in ("ele_correction", "resample_dem"):
-            args["dem"] = read_raster(mt.extdata(args["dem"]))
+            if "dem" in args:  # without it, the Copernicus DEM, online
+                args["dem"] = read_raster(mt.extdata(args["dem"]))
             if fun == "resample_dem":
                 r = mt.resample_dem(**args)
                 want = json.load(open(os.path.join(d, "output.json")))
