@@ -1,6 +1,6 @@
-"""read_stream() on every format against the R package.
+"""read_stream() on every format, and summarise_stream(), against the R package.
 
-tests/readers/expected.json is made by make_expected.R (same folder).
+tests/readers/*.json are made by make_expected.R (same folder).
 """
 
 import json
@@ -35,6 +35,29 @@ def test_reader(file):
                 assert np.isnan(got[k]), (column, k)
             else:
                 assert got[k] == pytest.approx(x, abs=1e-6, rel=1e-9), (column, k)
+
+
+SUMMARIES = json.load(open(os.path.join(HERE, "expected_summary.json")))
+
+
+@pytest.mark.filterwarnings("ignore")
+@pytest.mark.parametrize("file", sorted(SUMMARIES))
+def test_summary(file):
+    own = os.path.join(HERE, file)
+    s = mt.uniform_stream(mt.read_stream(own if os.path.exists(own) else mt.extdata(file)))
+    n = len(s)
+    got = {"whole": mt.summarise_stream(s), "half": mt.summarise_stream(s.iloc[:(n + 1) // 2]),
+           "parts": mt.summarise_stream(s.assign(segment=np.arange(n) // max(2, n // 3))),
+           "arguments": mt.summarise_stream(s, window=30, closed_tol=0),
+           "short": mt.summarise_stream(s.iloc[:2])}
+    for name, want in SUMMARIES[file].items():
+        assert list(got[name].columns) == list(want), name
+        for k, w in want.items():
+            g = float(got[name][k].iloc[0])
+            if w is None:
+                assert np.isnan(g), (name, k)
+            else:
+                assert g == pytest.approx(w, abs=1e-6, rel=1e-9), (name, k)
 
 
 def test_errors():

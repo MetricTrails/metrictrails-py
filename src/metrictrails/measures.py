@@ -78,8 +78,12 @@ def _r_mod(a, b):
     return np.mod(a, b)
 
 
-def summarise_stream(data, by=None, idle=0.1, fractal=False):
-    """One row of summary measures per stream (or per group of `by` columns)."""
+def summarise_stream(data, by=None, idle=0.1, fractal=False, window=100, closed_tol=50):
+    """One row of summary measures per stream (or per group of `by` columns).
+
+    `window` is the length (m) of the windows of `sinuosity_local`; `sinuosity`
+    is NaN when the first and last readings are closer than `closed_tol` (m).
+    """
     if isinstance(by, str):
         by = [by]
     check_columns(data, ["lon", "lat"] + list(by or []), "summarise_stream")
@@ -105,7 +109,8 @@ def summarise_stream(data, by=None, idle=0.1, fractal=False):
             "n": len(sub),
             "distance_2d": dist2,
             "resolution": rs.r_mean(dd[1:]),
-            "sinuosity": dist2 / straight if straight != 0 else (math.inf if dist2 > 0 else math.nan),
+            "sinuosity": math.nan if straight < closed_tol else dist2 / straight,
+            "sinuosity_local": _local_sinuosity(xy[:, 0], xy[:, 1], segment_id(sub), window),
             "mean_turn": rs.r_mean(rs.na_omit(d["turn_angle"])),
             "pct_idle": 100 * rs.r_mean(is_idle[1:]),
         }
@@ -134,3 +139,28 @@ def summarise_stream(data, by=None, idle=0.1, fractal=False):
             row = {**{b: sub[b].iloc[0] for b in by}, **row}
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+def _local_sinuosity(x, y, seg, w):
+    """Mean ratio of path length to chord over windows of fixed arc length `w`.
+
+    x, y in metres. Windows start every w / 10 m along the path and both ends
+    are interpolated, so the result does not depend on the sampling rate.
+    """
+    ratios = []
+    for s in pd.unique(seg):
+        px, py = x[seg == s], y[seg == s]
+        if len(px) < 2:
+            continue
+        arc = np.concatenate([[0.0], np.cumsum(np.sqrt(np.diff(px) ** 2 + np.diff(py) ** 2))])
+        if arc[-1] <= w:
+            continue
+        keep = np.concatenate([[True], np.diff(arc) != 0])
+        s0 = rs.seq_by(0, arc[-1] - w, w / 10)
+        sx, sy = (rs.approx(arc[keep], v[keep], s0) for v in (px, py))
+        ex, ey = (rs.approx(arc[keep], v[keep], s0 + w) for v in (px, py))
+        chord = np.sqrt((ex - sx) ** 2 + (ey - sy) ** 2)
+        ratios.append(w / chord[~(chord <= 0)])
+    if len(ratios) == 0:
+        return math.nan
+    return rs.r_mean(np.concatenate(ratios))

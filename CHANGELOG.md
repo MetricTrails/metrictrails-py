@@ -3,7 +3,7 @@
 ## Development version
 
 * From R metrictrails 1.0.0.9000 (`dev`, commit e839683), not yet on CRAN: `read_stream()` also reads TCX, KML, KMZ and FIT. New `read_stream_bytes()`, for the content of a file. Checked against R on every format (`tests/test_readers.py`).
-* The other changes in the R `dev` branch (`summarise_stream()`) are not ported yet.
+* `summarise_stream()` gains `sinuosity_local` (arguments `window` and `closed_tol`), and `sinuosity` is missing for closed paths. With this, the port has everything in the R `dev` branch.
 
 ## 1.0.0
 
