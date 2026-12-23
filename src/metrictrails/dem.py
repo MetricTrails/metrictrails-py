@@ -4,13 +4,15 @@ The R package uses terra (GDAL). Here a DEM is a small `Raster` object
 (values, extent, resolution, CRS) so that the arithmetic that matters for the
 results (bilinear extraction, refinement and aggregation) is written out in
 full and shared with the JavaScript port. GDAL, through rasterio, is only
-used to read GeoTIFF files and, in get_dem(), to reproject the downloaded
-tiles, as terra does.
+used to read GeoTIFF files and, in get_dem(), to project the DEM, as terra
+does.
 """
 
+import json
 import math
 import os
-import tempfile
+import time
+import urllib.error
 import urllib.request
 import warnings
 from dataclasses import dataclass
@@ -18,9 +20,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import _rstats as rs
-from ._utils import check_columns, segment_id, to_lonlat, to_metric, utm_epsg, _project
+from ._utils import check_columns, to_metric, utm_epsg, _project
 
-TILE_URL = "https://s3.amazonaws.com/elevation-tiles-prod/geotiff/{z}/{x}/{y}.tif"
 
 
 @dataclass
@@ -232,119 +233,147 @@ def resample_dem(dem, res, method="bilinear"):
     return _aggregate(dem, int(fact), method)
 
 
-# ---- download -----------------------------------------------------------------------
+# ---- Copernicus DEM ------------------------------------------------------------------
 
-def _tile_x(lon, z):
-    return np.floor((lon + 180) / 360 * 2 ** z)
+def _gaussian_dem(dem, rows, cols):
+    """Gaussian mean of every cell and its neighbours, up to 3 standard deviations
+    (`rows`, `cols`: in cells). Missing cells have no weight and stay missing."""
+    def along(m, s):
+        r = math.ceil(3 * s)
+        w = np.exp(-np.arange(-r, r + 1) ** 2 / (2 * s ** 2))
+        n = m.shape[0]
+        pad = np.vstack([np.zeros((r, m.shape[1])), m, np.zeros((r, m.shape[1]))])
+        return sum(w[k] * pad[k:k + n] for k in range(2 * r + 1))
 
+    def both(m):
+        return along(along(m, rows).T, cols).T
 
-def _tile_y(lat, z):
-    r = lat * math.pi / 180
-    return np.floor((1 - np.log(np.tan(r) + 1 / np.cos(r)) / math.pi) / 2 * 2 ** z)
-
-
-def dem_tiles(data, z=14, buffer=500):
-    """Slippy-map tiles (x, y) that intersect a corridor of `buffer` metres around the path."""
-    epsg = utm_epsg(data["lon"], data["lat"])
-    xy = to_metric(data["lon"], data["lat"], epsg)
-    ok = ~np.isnan(xy).any(axis=1)
-    seg = segment_id(data)[ok]
-    xy = xy[ok]
-    max_lat = np.nanmax(np.abs(np.asarray(data["lat"], dtype=float)))
-    tile_m = 40075016.7 * math.cos(max_lat * math.pi / 180) / 2 ** z
-    spacing = min(buffer, tile_m / 2)
-    px, py = [], []
-    seen = []
-    for sg in seg:
-        if sg not in seen:
-            seen.append(sg)
-    for sg in seen:
-        rows = np.where(seg == sg)[0]
-        s_along = np.concatenate([[0.0], np.cumsum(np.sqrt(np.diff(xy[rows, 0]) ** 2
-                                                           + np.diff(xy[rows, 1]) ** 2))])
-        grid = rs.seq_by(0.0, s_along.max(), max(spacing, 1))
-        s_new = np.array(list(dict.fromkeys(np.concatenate([grid, [s_along.max()]]).tolist())))
-        if rows.size == 1:
-            px.append(xy[rows, 0])
-            py.append(xy[rows, 1])
-        else:
-            px.append(rs.approx(s_along, xy[rows, 0], s_new, ties="mean"))
-            py.append(rs.approx(s_along, xy[rows, 1], s_new, ties="mean"))
-    px = np.concatenate(px)
-    py = np.concatenate(py)
-    offsets = rs.seq_length(-buffer, buffer, max(2, math.ceil(2 * buffer / (tile_m / 2)) + 1))
-    tiles = []
-    seen_t = set()
-    # expand.grid(dx, dy): dx varies fastest
-    for dyo in offsets:
-        for dxo in offsets:
-            ll = to_lonlat(px + dxo, py + dyo, epsg)
-            for tx, ty in zip(_tile_x(ll[:, 0], z), _tile_y(ll[:, 1], z)):
-                key = (int(tx), int(ty))
-                if key not in seen_t:
-                    seen_t.add(key)
-                    tiles.append(key)
-    return tiles, epsg, xy
+    ok = ~np.isnan(dem)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        out = both(np.where(ok, dem, 0.0)) / both(ok.astype(float))
+    out[~ok] = np.nan
+    return out
 
 
-def get_dem(data, z=14, res=None, method="bilinear", buffer=500, max_tiles=math.inf, cache_dir=None):
-    """Download Terrain Tiles (AWS) around the stream, mosaic and project them to its UTM zone.
+def _copernicus_dem(data, buffer=500, max_tiles=math.inf, smooth=30, read=None):
+    """The Copernicus DEM GLO-30 around a stream, smoothed, on its own grid (EPSG:4326).
 
+    The files hold 1 by 1 degree: 3600 rows and, by latitude, 3600 to 360 columns;
+    the centre of their first cell is their north-west corner. Where a stream crosses
+    files of different width, all take the finest one.
+    """
+    read = read or _read_copernicus
+    lon = np.asarray(data["lon"], dtype=float)
+    lat = np.asarray(data["lat"], dtype=float)
+    ok = ~np.isnan(lon) & ~np.isnan(lat)
+    lon, lat = lon[ok], lat[ok]
+    margin = buffer + 3 * smooth + 70  # 70 m: the two cells of the interpolation
+    dlat = margin / 110574
+    dlon = margin / (111320 * math.cos(min(np.abs(lat).max() + dlat, 89) * math.pi / 180))
+    tiles = {(int(s), int(w)) for dy in (-1, 0, 1) for dx in (-1, 0, 1)
+             for s, w in zip(np.ceil(lat + dy * dlat) - 1, np.floor(lon + dx * dlon))}
+    if len(tiles) > max_tiles:
+        raise ValueError(f"{len(tiles)} tiles needed, more than 'max_tiles'.")
+
+    # the part of every file under the stream
+    parts = []
+    for south, west in sorted(tiles, key=lambda t: (-t[0], t[1])):
+        near = (lat + dlat > south) & (lat - dlat <= south + 1) & (lon + dlon >= west) & (lon - dlon < west + 1)
+        if not near.any():
+            continue
+        rows = (max(math.floor((south + 1 - lat[near].max() - dlat) * 3600), 0),
+                min(math.ceil((south + 1 - lat[near].min() + dlat) * 3600), 3599))
+        cols = (max(lon[near].min() - dlon - west, 0), min(lon[near].max() + dlon - west, 1))
+        part = read(south, west, rows, cols)
+        if part is not None:
+            parts.append((south, west, rows[0], *part))
+    n = max((p[4] for p in parts), default=3600)
+    r0 = math.floor((90 - lat.max() - dlat) * 3600)
+    r1 = math.ceil((90 - lat.min() + dlat) * 3600)
+    c0 = math.floor((lon.min() - dlon) * n)
+    c1 = math.ceil((lon.max() + dlon) * n)
+    dem = np.full((r1 - r0 + 1, c1 - c0 + 1), np.nan)
+    for south, west, row0, values, width, col0 in parts:
+        values = np.asarray(values, dtype=float)
+        rows = (89 - south) * 3600 + row0 + np.arange(values.shape[0])
+        cols = np.arange(max(c0, west * n), min(c1, west * n + n - 1) + 1)
+        x = (cols - west * n) * width / n - col0
+        keep = (x >= 0) & (x <= values.shape[1] - 1)
+        cols, x = cols[keep], x[keep]
+        j = np.floor(x).astype(int)
+        f = x - j
+        v = (1 - f) * values[:, j] + f * values[:, np.minimum(j + 1, values.shape[1] - 1)]
+        inside = (rows >= r0) & (rows <= r1)
+        dem[np.ix_(rows[inside] - r0, cols - c0)] = v[inside]
+    if smooth > 0:
+        phi = (lat.max() + lat.min()) / 2 * math.pi / 180
+        dem = _gaussian_dem(
+            dem, smooth / ((111132.92 - 559.82 * math.cos(2 * phi) + 1.175 * math.cos(4 * phi)) / 3600),
+            smooth / ((111412.84 * math.cos(phi) - 93.5 * math.cos(3 * phi)) / n))
+    return Raster(dem, (c0 - 0.5) / n, 90 - (r0 - 0.5) / 3600, 1 / n, 1 / 3600, "EPSG:4326")
+
+
+def _read_copernicus(south, west, rows, cols):
+    """Rows `rows` (from 0) and the fraction `cols` of the columns of a file, from the
+    Microsoft Planetary Computer: (values, width, col0), or None for a file that does
+    not exist (sea)."""
+    import rasterio
+    from rasterio.windows import Window
+
+    west = (west + 180) % 360 - 180
+    name = (f"Copernicus_DSM_COG_10_{'S' if south < 0 else 'N'}{abs(south):02d}_00_"
+            f"{'W' if west < 0 else 'E'}{abs(west):03d}_00_DEM")
+    error = None
+    for _ in range(3):
+        try:
+            url = f"https://elevationeuwest.blob.core.windows.net/copernicus-dem/COP30_hh/{name}.tif?{_copernicus_token()}"
+            try:
+                urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=60).close()
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    return None
+                raise
+            with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"), rasterio.open(f"/vsicurl/{url}") as src:
+                col0 = min(math.floor(cols[0] * src.width), src.width - 1)
+                col1 = min(math.ceil(cols[1] * src.width), src.width - 1)
+                return src.read(1, window=Window(col0, rows[0], col1 - col0 + 1, rows[1] - rows[0] + 1)), src.width, col0
+        except Exception as e:
+            error = e
+    raise RuntimeError(f"Could not read the Copernicus DEM ({name}): {error}")
+
+
+_pass = {"token": None, "time": 0.0}
+
+
+def _copernicus_token():
+    """The anonymous pass of the Planetary Computer, good for some 45 minutes."""
+    if _pass["token"] is None or time.time() - _pass["time"] > 30 * 60:
+        with urllib.request.urlopen("https://planetarycomputer.microsoft.com/api/sas/v1/token/cop-dem-glo-30", timeout=60) as r:
+            _pass.update(token=json.load(r)["token"], time=time.time())
+    return _pass["token"]
+
+
+def get_dem(data, z=None, res=None, method="bilinear", buffer=500, max_tiles=math.inf, smooth=30):
+    """Read the Copernicus DEM GLO-30 around the stream and project it to its UTM zone.
+
+    `smooth` is the standard deviation (m) of a Gaussian mean of the cells, 0 for none; `z` is ignored (deprecated).
     Needs rasterio. Returns a `Raster`.
     """
-    import rasterio
-    from rasterio.merge import merge
+    from rasterio.transform import from_origin
     from rasterio.warp import Resampling, calculate_default_transform, reproject
 
     check_columns(data, ["lon", "lat"], "get_dem")
-    if z < 1 or z > 14:
-        raise ValueError("'z' must be between 1 and 14.")
-    tiles, epsg, xy = dem_tiles(data, z=z, buffer=buffer)
-    box = (np.nanmin(xy[:, 0]) - buffer, np.nanmin(xy[:, 1]) - buffer,
-           np.nanmax(xy[:, 0]) + buffer, np.nanmax(xy[:, 1]) + buffer)
-    if len(tiles) > max_tiles:
-        raise ValueError(f"{len(tiles)} tiles needed, more than 'max_tiles'.")
-    if len(tiles) > 50:
-        print(f"Downloading {len(tiles)} terrain tiles at zoom {z}.")
-    cache_dir = cache_dir or tempfile.gettempdir()
-    files = []
-    for tx, ty in tiles:
-        url = TILE_URL.format(z=z, x=tx, y=ty)
-        dest = os.path.join(cache_dir, f"metrictrails_dem_{z}_{tx}_{ty}.tif")
-        attempt = 0
-        while not os.path.exists(dest):
-            attempt += 1
-            if attempt > 3:
-                raise RuntimeError(f"Could not download a valid tile from {url}")
-            part = dest + ".part"
-            try:
-                urllib.request.urlretrieve(url, part)
-                with rasterio.open(part) as src:
-                    src.read(1)
-                os.replace(part, dest)
-            except Exception:
-                if os.path.exists(part):
-                    os.remove(part)
-        files.append(dest)
-
-    srcs = [rasterio.open(f) for f in files]
-    try:
-        mosaic, transform = merge(srcs)
-        src_crs = srcs[0].crs
-    finally:
-        for s in srcs:
-            s.close()
-    dst_crs = f"EPSG:{epsg}"
-    h, w = mosaic.shape[1:]
-    left, top = transform.c, transform.f
-    right, bottom = left + w * transform.a, top + h * transform.e
-    dst_t, dw, dh = calculate_default_transform(src_crs, dst_crs, w, h, left, bottom, right, top)
+    if z is not None:
+        warnings.warn("'z' is ignored: the DEM is no longer read from the Terrain Tiles.")
+    epsg = utm_epsg(data["lon"], data["lat"])
+    src = _copernicus_dem(data, buffer, max_tiles, smooth)
+    dst_t, dw, dh = calculate_default_transform(src.crs, f"EPSG:{epsg}", src.ncol, src.nrow, src.xmin, src.ymin, src.xmax, src.ymax)
     dst = np.full((dh, dw), np.nan)
-    reproject(mosaic[0].astype(float), dst, src_transform=transform, src_crs=src_crs,
-              dst_transform=dst_t, dst_crs=dst_crs, resampling=Resampling.bilinear,
-              src_nodata=None, dst_nodata=np.nan)
-    full = Raster(dst, dst_t.c, dst_t.f, dst_t.a, -dst_t.e, dst_crs)
-    dem = crop(full, box)
+    reproject(src.values, dst, src_transform=from_origin(src.xmin, src.ymax, src.xres, src.yres), src_crs=src.crs,
+              dst_transform=dst_t, dst_crs=f"EPSG:{epsg}", resampling=Resampling.bilinear, src_nodata=np.nan, dst_nodata=np.nan)
+    xy = np.asarray(to_metric(data["lon"], data["lat"], epsg))
+    dem = crop(Raster(dst, dst_t.c, dst_t.f, dst_t.a, -dst_t.e, f"EPSG:{epsg}"),
+               (np.nanmin(xy[:, 0]) - buffer, np.nanmin(xy[:, 1]) - buffer, np.nanmax(xy[:, 0]) + buffer, np.nanmax(xy[:, 1]) + buffer))
     if res is not None:
         dem = resample_dem(dem, res, method=method)
     return dem
@@ -361,19 +390,21 @@ def crop(dem, box):
                   dem.ymax - r0 * dem.yres, dem.xres, dem.yres, dem.crs)
 
 
-def ele_correction(data, dem=None, z=14, extract="bilinear", replace=True):
+def ele_correction(data, dem=None, z=None, extract="bilinear", replace=True):
     """Replace `ele` with DEM values (or add them as `ele_dem`)."""
     if extract not in ("bilinear", "simple"):
         raise ValueError("'extract' must be 'bilinear' or 'simple'")
     check_columns(data, ["lon", "lat"], "ele_correction")
+    if z is not None:
+        warnings.warn("'z' is ignored: the DEM is no longer read from the Terrain Tiles.")
     if dem is None:
-        dem = get_dem(data, z=z)
+        dem = _copernicus_dem(data)  # on its own grid, without projecting it
     dem = _as_raster(dem)
     pts = _project(data["lon"], data["lat"], "EPSG:4326", dem.crs)
     f = extract_bilinear if extract == "bilinear" else extract_simple
     ele = f(dem, pts[:, 0], pts[:, 1])
     if np.isnan(ele).any():
-        warnings.warn(f"{int(np.isnan(ele).sum())} readings fall outside the DEM and get NA elevation.")
+        warnings.warn(f"{int(np.isnan(ele).sum())} readings fall outside the DEM or in its empty cells and get NA elevation.")
     data = data.copy()
     if replace:
         data["ele"] = ele
